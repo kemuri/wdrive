@@ -132,6 +132,8 @@ for name, content, image, alt in cards:
         (source / name).write_text(content)
     (out / name).write_text(content.replace("../../../Resources/Contact.svg", "./Contact.svg"))
 shutil.copyfile(root / "Resources/Contact.svg", out / "Contact.svg")
+for icon in ["favicon.ico", "favicon.svg", "apple-touch-icon.png"]:
+    shutil.copyfile(source / icon, out / icon)
 (out / ".nojekyll").touch()
 current = releases[0]
 (build / "release-notes.md").write_text(current["title"] + "\n\n" + "".join("- " + s + "\n" for s in current["changes"]))

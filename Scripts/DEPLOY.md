@@ -18,7 +18,7 @@ Pages on kemuri/wdrive. The DMG layout uses dmgbuild 2.0.0 via uv.
 The script tests and builds the universal app, signs it, submits the app and DMG
 to Apple, staples both tickets and checks Gatekeeper. It publishes the version
 as a GitHub release with a stable asset name, `wdrive.dmg`. It checks the latest
-download before pushing the two HTML pages, icon, social images and .nojekyll to gh-pages.
+download before pushing the two HTML pages, icons, social images and .nojekyll to gh-pages.
 
 Both addresses serve the same Pages build. Leave the GitHub Pages custom domain
 blank and keep CNAME out of the publishing branch so `https://kemuri.github.io/wdrive/`
@@ -41,3 +41,7 @@ must match GitHub's latest release. This mode uses the size recorded in the sour
 The app icon and header share the Contact vector in `Resources/Contact.svg`.
 After replacing that vector, run `swift Scripts/make-icon.swift` to refresh the
 development icon. Release builds regenerate it directly.
+
+The browser tab icon in `site/options/19-line/` is a simpler ring of dots, because the
+full mark blurs at 16 px. `favicon.ico` holds the same drawing as `favicon.svg` at 16, 32
+and 48 px. `apple-touch-icon.png` is the full mark.
