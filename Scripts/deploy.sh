@@ -22,7 +22,7 @@ check_source() {
     echo "Push the release commit to origin/main first." >&2; exit 1
   }
   local changes
-  changes=$(git status --porcelain -- Sources Tests Package.swift Resources Scripts build.sh site/releases.json site/options/16-hello)
+  changes=$(git status --porcelain -- Sources Tests Package.swift Resources Scripts build.sh site/releases.json site/options/19-line)
   [[ -z "$changes" ]] || { echo "Commit the release inputs first:" >&2; echo "$changes" >&2; exit 1; }
 }
 

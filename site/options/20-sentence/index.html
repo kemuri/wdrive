@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wdrive · A Mac driver for your pen tablet</title>
+<meta name="description" content="A fast, open source pen tablet driver for macOS. Map displays, adjust tip feel and draw with pressure and tilt.">
+<meta name="theme-color" content="#f2f2f2">
+<script>try { if (localStorage.getItem('wdrive-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --paper: #090909; --ink: #ededed; --quiet: #acacac; --pen: #ffcd28; --line: #2b2b2b;
+    --soft: #181818; --selection: #474747; --overlay: #282828; --action: #ffcd28;
+    --edge: clamp(22px, 5vw, 80px); --content: 1120px;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --paper: #f2f2f2; --ink: #1b1b1b; --quiet: #5e5e5e; --pen: #e59e00; --line: #d2d2d2;
+    --soft: #e7e7e7; --selection: #5e5e5e; --overlay: #d9d9d9; --action: #855300;
+  }
+  * { box-sizing: border-box }
+  html { -webkit-text-size-adjust: 100% }
+  body {
+    background: var(--paper); color: var(--ink); margin: 0;
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, p, figure, dl, dd, ul { margin: 0; padding: 0 }
+  h1, h2, h3 { text-wrap: balance }
+  p { text-wrap: pretty }
+  a, button, select { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation }
+  a { text-decoration: none }
+  button { background: none; border: 0; padding: 0 }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px }
+  svg { width: 20px; height: 20px; flex: none }
+  canvas { display: block }
+  .plain { background: radial-gradient(circle, var(--ink) 1px, transparent 1.4px) 0 0 / 7px 7px; opacity: .2 }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  .wrap { width: min(var(--content), 100% - 2 * var(--edge)); margin-inline: auto }
+  header, nav, .brand, .download, .round { display: flex; align-items: center }
+  header { justify-content: space-between; padding: 18px max(var(--edge), (100% - var(--content)) / 2) }
+  nav { gap: 6px; margin-right: -11px }
+  .brand { font-size: 24px; font-weight: 680; letter-spacing: -.065em; gap: 9px }
+  .brand img { background: #fff; padding: 5.4px; border-radius: 22.5%; display: block }
+  :root[data-theme="light"] .brand img { filter: invert(1) }
+  .round { justify-content: center; width: 42px; height: 42px; border-radius: 50% }
+  .round:hover { background: var(--soft) }
+  :root[data-theme="light"] .sun, :root:not([data-theme="light"]) .moon { display: none }
+  .download {
+    display: inline-flex; flex: none; gap: 10px; padding: 0 23px; min-height: 50px;
+    background: var(--ink); color: var(--paper); border-radius: 12px;
+    font-size: 16px; font-weight: 590; letter-spacing: -.018em; transition: transform .12s ease-out;
+  }
+  .download:hover { background: color-mix(in srgb, var(--ink) 88%, var(--paper)) }
+  .download:active { transform: scale(.97) }
+  footer { display: flex; align-items: center; gap: 30px; padding-block: 40px 60px }
+  .requirements { margin-right: auto; font-size: 14px; color: var(--quiet) }
+  .requirements strong { display: block; color: var(--ink); font-size: 16px; font-weight: 550; letter-spacing: -.02em }
+  .requirements a { display: inline-block; color: var(--action); padding-block: 4px; font-size: 14px; font-weight: 500 }
+  .follow { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 500 }
+  .requirements a:hover, .follow:hover { text-decoration: underline; text-underline-offset: .22em }
+  @media (max-width: 760px) {
+    footer { flex-direction: column; gap: 14px; text-align: center }
+    .requirements { margin-right: 0 }
+  }
+
+  /* The settings window, written out as one sentence. Marked words are the controls. */
+  :root { --content: 1280px; --mark: #ffcd28 }
+  .top { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 32px clamp(36px, 5vw, 84px); min-height: calc(100svh - 78px); align-items: center; padding-block: 12px clamp(36px, 6vh, 72px) }
+  h1 { font-size: clamp(19px, 1.5vw, 22px); font-weight: 570; letter-spacing: -.02em; margin-bottom: clamp(22px, 3.6vh, 40px) }
+  .sentence { font-size: clamp(34px, 4.05vw, 62px); line-height: 1.24; letter-spacing: -.045em; font-weight: 560; text-wrap: pretty }
+  .mark { position: relative; display: inline-block; white-space: nowrap; background: var(--mark); color: #1b1b1b; border-radius: .16em; padding: 0 .16em; margin-inline: -.02em; line-height: 1.12; transition: transform .12s ease-out }
+  .mark:hover { box-shadow: 0 0 0 .055em var(--mark) }
+  .mark:active { transform: scale(.98) }
+  .mark:focus-within { outline: 2px solid var(--ink); outline-offset: 4px }
+  .mark select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 17px; letter-spacing: 0; color: #1b1b1b; background: #fff }
+  .act { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 22px; margin-top: clamp(26px, 4.4vh, 46px) }
+  .act p { color: var(--quiet); font-size: 16px }
+  #scene { width: 100%; aspect-ratio: 1.02; touch-action: pan-y }
+
+  .rest { padding-top: clamp(80px, 11vw, 160px) }
+  h2 { font-size: clamp(34px, 4.05vw, 62px); line-height: 1.06; letter-spacing: -.045em; font-weight: 560 }
+  .rest ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(36px, 4vw, 60px) clamp(36px, 5vw, 84px); margin-top: clamp(40px, 5vw, 72px) }
+  .rest li { font-size: clamp(21px, 1.9vw, 28px); line-height: 1.28; letter-spacing: -.028em; font-weight: 530; color: var(--quiet); text-wrap: pretty; max-width: 25em }
+  .rest b { font-weight: inherit; color: var(--ink) }
+
+  /* Two squares, drawn to scale by area: 3.72 to 98.68. */
+  .scale { --big: min(520px, 62vw); display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 40px; padding-top: clamp(110px, 14vw, 210px) }
+  .squares { display: flex; align-items: end; gap: 18px }
+  .squares div { position: relative }
+  .squares span { display: block; white-space: nowrap; font-weight: 550; font-size: 16px; font-variant-numeric: tabular-nums; margin-top: 12px }
+  .squares i { display: block; border-radius: 6px }
+  .us i { width: calc(var(--big) * .19416); height: calc(var(--big) * .19416); background: var(--mark) }
+  .them i { width: var(--big); height: var(--big); background: var(--overlay); border-radius: 14px }
+  .scale p { color: var(--quiet); font-size: 18px; max-width: 30ch; margin-top: 20px }
+  .scale small { display: block; color: var(--quiet); font-size: 13px; margin-top: 18px }
+
+  .close { padding-top: clamp(110px, 14vw, 210px); display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap }
+  footer { margin-top: clamp(60px, 8vw, 110px) }
+
+  @media (max-width: 940px) {
+    .top { grid-template-columns: 1fr; min-height: 0; gap: 34px }
+    .sentence { font-size: clamp(33px, 7vw, 58px) }
+    #scene { max-width: 520px }
+  }
+  @media (max-width: 760px) {
+    .rest ul, .scale { grid-template-columns: 1fr }
+    .scale { --big: min(264px, 64vw) }
+    .sentence { line-height: 1.26 }
+    .act .download { width: 100%; justify-content: center }
+    .act p { width: 100%; text-align: center }
+  }
+</style>
+</head>
+<body>
+<header><a class="brand" href="./index.html"><img src="../../../Resources/Contact.svg" width="36" height="36" alt="">wdrive</a><nav><a class="github round" href="https://github.com/kemuri/wdrive" aria-label="wdrive on GitHub">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+  </a><button id="theme" class="round" aria-label="Light mode"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v2.5m0 17V23M1 12h2.5m17 0H23M4.2 4.2 6 6m12 12 1.8 1.8m-15.6 0L6 18M18 6l1.8-1.8"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 14.3A9.2 9.2 0 0 1 9.7 3.1a9.2 9.2 0 1 0 11.2 11.2Z"/></svg></button></nav></header>
+<main class="wrap">
+  <div class="top">
+    <div>
+      <h1>wdrive is a fast, open source pen tablet driver for Mac.</h1>
+      <p class="sentence">Map my tablet to <span class="mark" data-key="map"></span> and <span class="mark" data-key="fit"></span>. Click when I press <span class="mark" data-key="tip"></span> and ignore any wobble under <span class="mark" data-key="steady"></span>. The upper button should <span class="mark" data-key="button"></span>. I’m <span class="mark" data-key="hand"></span>.</p>
+      <div class="act"><a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a><p>Go on, change the yellow words.</p></div>
+    </div>
+    <canvas id="scene" role="img" aria-label="A tablet and two displays that follow the sentence"></canvas>
+  </div>
+
+  <section class="rest">
+    <h2>The rest is already done.</h2>
+    <ul>
+      <li><b>There’s no model to pick.</b> wdrive reads your tablet’s own description of itself.</li>
+      <li><b>There’s no queue.</b> One real-time thread reads the pen and moves the pointer in the same step, even when your Mac is busy.</li>
+      <li><b>The edges hold.</b> Go too far and the pointer rests at the side of the screen, right by your hidden Dock.</li>
+      <li><b>Command-click works.</b> So do Shift-click and Option-drag, as they do with a mouse.</li>
+      <li><b>Drawing apps get pressure and tilt.</b> Switch on tablet mode and the eraser works too.</li>
+      <li><b>Nothing leaves your Mac.</b> There’s no account and no telemetry, and <a href="https://github.com/kemuri/wdrive" style="color:var(--action)">the source</a> is there to check.</li>
+    </ul>
+  </section>
+
+  <section class="scale">
+    <div>
+      <h2>It’s also tiny.</h2>
+      <p>Native Swift, with no Electron, background services or kernel extension.</p>
+      <small>Installed app size, drawn to scale. wdrive 1.0 and Wacom 6.4.15-2.</small>
+    </div>
+    <div class="squares" role="img" aria-label="wdrive is 3.72 MB. Wacom’s driver is 98.68 MB.">
+      <div class="us"><i></i><span>wdrive<br>3.72 MB</span></div>
+      <div class="them"><i></i><span>Wacom<br>98.68 MB</span></div>
+    </div>
+  </section>
+
+  <section class="close"><h2>Say how you want it.</h2><a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a></section>
+</main>
+<footer class="wrap">
+  <p class="requirements"><strong>Free for macOS 15 or later.</strong>Apple silicon only.<br>
+    <a href="../19-line/release-notes.html">v1.0.1 · Release notes</a></p>
+  <a class="follow" href="https://x.com/k3muri" rel="me">Follow @k3muri on X</a>
+</footer>
+<script>
+const root = document.documentElement;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, n));
+const themeButton = document.querySelector('#theme');
+const themed = [];
+function applyTheme() {
+  const light = root.dataset.theme === 'light';
+  themeButton.setAttribute('aria-label', light ? 'Dark mode' : 'Light mode');
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--paper').trim();
+  for (const change of themed) change();
+}
+themeButton.onclick = () => {
+  root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('wdrive-theme', root.dataset.theme); } catch {}
+  applyTheme();
+};
+
+// A tablet and two displays. The pen's place in the active area is the pointer's place on screen,
+// so a circle drawn on the tablet shows what each mapping does to it.
+function mapScene(canvas, state, stacked) {
+  const ctx = canvas.getContext('2d'), still = document.createElement('canvas'), back = still.getContext('2d');
+  const aspects = [16 / 9, 1.5];
+  let w = 1, h = 1, colors, visible = false, frame = 0, stale = true;
+  let body, region, area, screens, trail = [], pen = [.5, .5], held = false, start = 0, clicked = -1e9, act = null, until = 0, fired = false;
+  const css = name => getComputedStyle(root).getPropertyValue(name).trim();
+  function layout() {
+    const total = aspects[0] + aspects[1], gap = 6;
+    let sx, sy, sh, tx, ty, tw;
+    if (stacked) {
+      sh = Math.min((w - gap - 2) / total, h * .43);
+      sx = (w - sh * total - gap) / 2; sy = 1;
+      tw = Math.min(w * .8, (h - sh - 34) * 1.42); tx = (w - tw) / 2; ty = h - tw / 1.42 - 1;
+    } else {
+      const room = w * .6;
+      sh = (room - gap) / total; sx = w - room - 1; sy = (h - sh) / 2;
+      tw = w * .335; tx = 1; ty = (h - tw / 1.42) / 2;
+    }
+    screens = [[sx, sy, sh * aspects[0], sh], [sx + sh * aspects[0] + gap, sy, sh * aspects[1], sh]];
+    body = [tx, ty, tw, tw / 1.42];
+    const keys = tw * .1, m = tw * .035;
+    region = [tx + (state.left ? m : keys), ty + m, tw - keys - m, body[3] - 2 * m];
+    const aspect = state.map === 'all' ? total : aspects[state.map === 'second' ? 1 : 0];
+    const inset = 5, rw = region[2] - inset * 2, rh = region[3] - inset * 2;
+    let aw = rw, ah = rh;
+    if (state.fit !== 'fill') { if (aspect > rw / rh) ah = rw / aspect; else aw = rh * aspect; }
+    area = [region[0] + (region[2] - aw) / 2, region[1] + (region[3] - ah) / 2, aw, ah];
+  }
+  const box = (c, [x, y, bw, bh], r) => { c.beginPath(); c.roundRect(x, y, bw, bh, r); };
+  function dots(c, [x, y, bw, bh], step, alpha, near) {
+    const nx = Math.floor(bw / step), ny = Math.floor(bh / step);
+    const px = x + (bw - (nx - 1) * step) / 2, py = y + (bh - (ny - 1) * step) / 2;
+    const reach = step * 8;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const qx = px + i * step, qy = py + j * step, major = i % 5 === 2 && j % 5 === 2;
+      let glow = 0;
+      if (near) {
+        const d2 = (qx - near[0]) ** 2 + (qy - near[1]) ** 2;
+        if (d2 > reach * reach) continue;
+        glow = Math.exp(-d2 / (reach * reach * .16));
+        c.fillStyle = colors.pen;
+      }
+      c.globalAlpha = near ? glow : major ? alpha * 2 : alpha;
+      c.beginPath(); c.arc(qx, qy, step * ((major ? .2 : .13) + .16 * glow), 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+  function backdrop() {
+    layout();
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    still.width = canvas.width; still.height = canvas.height;
+    back.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const c = back, r = w * .012;
+    c.fillStyle = colors.soft; box(c, body, r * 1.6); c.fill();
+    c.fillStyle = colors.overlay; box(c, region, r); c.fill();
+    // Eight keys and a touch ring, on whichever side the hand isn't.
+    const kx = state.left ? body[0] + body[2] - body[2] * .05 : body[0] + body[2] * .05, u = body[3] / 13;
+    c.fillStyle = colors.ink; c.globalAlpha = .28;
+    for (const n of [2, 3, 4, 5, 8, 9, 10, 11]) { box(c, [kx - u * .3, body[1] + n * u - u * .3, u * .6, u * .6], u * .16); c.fill(); }
+    c.strokeStyle = colors.ink; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(kx, body[1] + 6.5 * u, u * .72, 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = colors.ink; dots(c, region, stacked ? 5.5 : 6, .13);
+    screens.forEach((s, n) => {
+      const live = state.map === 'all' || (state.map === 'second') === (n === 1);
+      c.globalAlpha = live ? 1 : .35;
+      c.fillStyle = colors.paper; box(c, s, r); c.fill();
+      c.strokeStyle = colors.ink; c.lineWidth = 1.5; c.globalAlpha = live ? .5 : .16; c.stroke();
+      c.globalAlpha = 1; c.fillStyle = colors.ink; dots(c, s, stacked ? 7 : 8, live ? .2 : .07);
+    });
+    for (const s of inArea()) {
+      c.fillStyle = colors.paper; box(c, s, r * .5); c.fill();
+      c.fillStyle = colors.ink; dots(c, s, stacked ? 5.5 : 6, .22);
+    }
+  }
+  // The mapped displays, as they lie on the tablet.
+  function inArea() {
+    if (state.map !== 'all') return [area];
+    const [x, y, aw, ah] = area, cut = aw * aspects[0] / (aspects[0] + aspects[1]);
+    return [[x, y, cut - 1, ah], [x + cut + 1, y, aw - cut - 1, ah]];
+  }
+  const onTablet = p => [region[0] + p[0] * region[2], region[1] + p[1] * region[3]];
+  function onScreen(p) {
+    const [x, y] = onTablet(p);
+    let u = clamp((x - area[0]) / area[2]), v = clamp((y - area[1]) / area[3]), n = state.map === 'second' ? 1 : 0;
+    if (state.map === 'all') {
+      const cut = aspects[0] / (aspects[0] + aspects[1]);
+      n = u < cut ? 0 : 1; u = n ? (u - cut) / (1 - cut) : u / cut;
+    }
+    const s = screens[n];
+    return [s[0] + u * s[2], s[1] + v * s[3], n];
+  }
+  function line(place, width, now) {
+    ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = colors.ink; ctx.lineWidth = width;
+    for (let i = 1; i < trail.length; i++) {
+      if (trail[i].up || trail[i].t - trail[i - 1].t > 160) continue;
+      const a = place(trail[i - 1].p), b = place(trail[i].p);
+      if (a[2] !== b[2]) continue;
+      ctx.globalAlpha = clamp(1.6 - (now - trail[i].t) / 1500);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function draw(now) {
+    frame = 0;
+    if (!visible || document.hidden) return;
+    if (stale) { backdrop(); stale = false; }
+    if (act && (held || now > until)) { act = null; start = now; trail = []; }
+    if (act) perform(now);
+    else if (!held) {
+      // Left alone, the pen draws a true circle on the tablet.
+      const spot = state.map === 'all' ? .3 : .5, r = Math.min(area[2], area[3]) * .33;
+      const turn = reduced.matches ? 5.2 : (now - start) / 2400 * Math.PI * 2 - 1.6;
+      const place = t => [(area[0] + area[2] * spot + Math.cos(t) * r - region[0]) / region[2],
+        (area[1] + area[3] * .5 + Math.sin(t) * r - region[1]) / region[3]];
+      pen = place(turn);
+      if (reduced.matches) { trail = []; for (let i = 0; i <= 60; i++) trail.push({p: place(5.2 - i / 60 * 6.3), t: now}); }
+      else trail.push({p: pen, t: now});
+    }
+    trail = trail.filter(d => now - d.t < 2500);
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(still, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const a = onTablet(pen), b = onScreen(pen);
+    dots(ctx, screens[b[2]], stacked ? 7 : 8, 0, b);
+    line(onTablet, 1.6, now); line(onScreen, 3, now);
+    ctx.fillStyle = colors.pen;
+    const ring = (now - clicked) / 420;
+    if (ring < 1) {
+      ctx.strokeStyle = colors.pen; ctx.lineWidth = 2; ctx.globalAlpha = 1 - ring;
+      ctx.beginPath(); ctx.arc(b[0], b[1], 8 + ring * 22, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.beginPath(); ctx.arc(a[0], a[1], 5, 0, 7); ctx.arc(b[0], b[1], 7, 0, 7); ctx.fill();
+    if (act) closeup(a, b, now);
+    if (((act || !held) && !reduced.matches) || (held && trail.length) || ring < 1) request();
+  }
+  // Close-ups of one setting: how hard, how steady, which button.
+  const wobble = t => [Math.sin(t * 9) * .11 * t + .05 * Math.sin(t * 23), Math.cos(t * 7) * .1 * t - .1 * t + .04 * Math.sin(t * 17)];
+  const beat = 1900;
+  function perform(now) {
+    const spot = state.map === 'all' ? .3 : .5, t = ((now - start) % beat) / beat;
+    pen = [(area[0] + area[2] * spot - region[0]) / region[2], (area[1] + area[3] * .5 - region[1]) / region[3]];
+    trail = [];
+    if (t < .1) fired = false;
+    const trip = act === 'press' ? Math.sin(Math.min(1, t * 1.25) * Math.PI) * .62 >= state.tip : t > .3;
+    if (trip && !fired) { fired = true; if (act !== 'steady') clicked = now; }
+  }
+  function closeup(a, b, now) {
+    const t = reduced.matches ? .5 : ((now - start) % beat) / beat, r = Math.min(74, body[3] * .27);
+    ctx.lineCap = 'round'; ctx.font = `550 ${stacked ? 15 : 14}px -apple-system, BlinkMacSystemFont, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const chip = (text, x, y) => {
+      const wide = ctx.measureText(text).width + 24;
+      ctx.fillStyle = colors.ink; box(ctx, [x - wide / 2, y - 16, wide, 32], 9); ctx.fill();
+      ctx.fillStyle = colors.paper; ctx.fillText(text, x, y + .5);
+    };
+    if (act === 'button') { if (t > .3 && t < .85) chip(state.button, b[0], b[1] - 34); }
+    ctx.fillStyle = colors.paper; ctx.strokeStyle = colors.ink; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(a[0], a[1], r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(a[0], a[1], r - 1, 0, 7); ctx.clip();
+    if (act === 'press') {
+      // The ring fills with pressure; the notch is where it clicks.
+      const p = Math.sin(Math.min(1, t * 1.25) * Math.PI) * .62, on = p >= state.tip, from = Math.PI * .75, span = Math.PI * 1.5;
+      ctx.lineWidth = 8; ctx.strokeStyle = colors.overlay; ctx.beginPath(); ctx.arc(a[0], a[1], r * .68, from, from + span); ctx.stroke();
+      ctx.strokeStyle = on ? colors.pen : colors.ink;
+      if (p > .005) { ctx.beginPath(); ctx.arc(a[0], a[1], r * .68, from, from + span * p); ctx.stroke(); }
+      const n = from + span * state.tip;
+      ctx.strokeStyle = colors.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0] + Math.cos(n) * r * .52, a[1] + Math.sin(n) * r * .52); ctx.lineTo(a[0] + Math.cos(n) * r * .86, a[1] + Math.sin(n) * r * .86); ctx.stroke();
+      ctx.fillStyle = on ? colors.pen : colors.ink; ctx.beginPath(); ctx.arc(a[0], a[1], 5 + p * 14, 0, 7); ctx.fill();
+    } else if (act === 'steady') {
+      const mm = r * 1.45, k = Math.min(1, t * 1.35), path = [];
+      let out = false;
+      for (let i = 0; i <= 60; i++) { const q = wobble(i / 60 * k); if (Math.hypot(...q) > state.steady) out = true; path.push(q); }
+      ctx.globalAlpha = out ? .3 : 1; ctx.lineWidth = 1.5; ctx.strokeStyle = colors.ink;
+      ctx.beginPath(); ctx.arc(a[0], a[1], Math.max(1, state.steady * mm), 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.lineWidth = 2.5; ctx.beginPath(); path.forEach(q => ctx.lineTo(a[0] + q[0] * mm, a[1] + q[1] * mm)); ctx.stroke();
+      const q = path.at(-1);
+      ctx.fillStyle = colors.pen; ctx.beginPath(); ctx.arc(a[0] + q[0] * mm, a[1] + q[1] * mm, 7, 0, 7); ctx.fill();
+      ctx.restore(); ctx.save();
+      if (out) { ctx.strokeStyle = colors.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] + q[0] * 90, b[1] + q[1] * 90); ctx.stroke(); }
+      if (t > .3) chip(out ? 'Drag' : 'Click', b[0], b[1] - 34);
+    } else {
+      // The barrel, with the upper button going down.
+      const down = t > .3 && t < .85;
+      ctx.translate(a[0], a[1]); ctx.rotate(-.6);
+      ctx.fillStyle = colors.ink; ctx.fillRect(-r * 1.2, -r * .3, r * 2.4, r * .6);
+      ctx.fillStyle = colors.paper; ctx.globalAlpha = .35; box(ctx, [-r * .68, -r * .14, r * .6, r * .28], r * .14); ctx.fill();
+      ctx.globalAlpha = 1; ctx.fillStyle = down ? colors.pen : colors.paper; box(ctx, [0, -r * .14, r * .68, r * .28], r * .14); ctx.fill();
+    }
+    ctx.restore();
+  }
+  const request = () => { if (!frame) frame = requestAnimationFrame(draw); };
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    scene.change();
+  }
+  const scene = {
+    show(name, long = 2) { act = name; start = performance.now(); until = start + beat * long; fired = false; held = false; stale = true; request(); },
+    change() { act = null; stale = true; trail = []; start = performance.now(); layout(); request(); },
+    theme() { colors = Object.fromEntries(['ink', 'paper', 'soft', 'overlay', 'pen'].map(n => [n, css('--' + n)])); stale = true; request(); }
+  };
+  function over(e) {
+    const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    return x > body[0] && x < body[0] + body[2] && y > body[1] && y < body[1] + body[3]
+      ? [clamp((x - region[0]) / region[2]), clamp((y - region[1]) / region[3])] : null;
+  }
+  canvas.addEventListener('pointermove', e => {
+    const p = over(e);
+    canvas.style.cursor = p ? 'crosshair' : '';
+    if (p) {
+      if (!held) trail = [];
+      held = true; pen = p;
+      trail.push({p, t: performance.now(), up: !e.buttons});
+      request();
+    } else if (held && !e.buttons) scene.leave();
+  });
+  canvas.addEventListener('pointerdown', e => { if (over(e)) { pen = over(e); held = true; clicked = performance.now(); trail.push({p: pen, t: clicked, up: true}); request(); } });
+  scene.leave = () => { held = false; start = performance.now(); trail = []; request(); };
+  canvas.addEventListener('pointerleave', scene.leave);
+  canvas.addEventListener('pointercancel', scene.leave);
+  scene.theme(); resize();
+  new ResizeObserver(resize).observe(canvas);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; request(); }).observe(canvas);
+  document.addEventListener('visibilitychange', request);
+  return scene;
+}
+
+const state = {map: 'all', fit: 'match', left: false, tip: .1, steady: .2, button: 'Back'};
+const scene = mapScene(document.querySelector('#scene'), state, true);
+themed.push(scene.theme);
+// Each marked word is a real menu: what it says, what it sets, and what the picture then shows.
+const words = {
+  map: ['Map to', {'all displays': 'all', 'my main display': 'main', 'my second display': 'second'}],
+  fit: ['Proportions', {'keep circles round': 'match', 'use every millimeter': 'fill'}],
+  tip: ['Tip feel', {'lightly': .1, 'at the slightest touch': .02, 'firmly': .4}, 'press'],
+  steady: ['Tap stability', {'0.20 mm': .2, '0 mm': 0, '0.10 mm': .1, '0.30 mm': .3, '0.40 mm': .4, '0.50 mm': .5, '0.60 mm': .6}, 'steady'],
+  button: ['Upper button', {'go back': 'Back', 'go forward': 'Forward', 'right-click': 'Right click', 'middle-click': 'Middle click', 'left-click': 'Left click', 'do nothing': 'Nothing'}, 'button'],
+  hand: ['Handedness', {'right-handed': false, 'left-handed': true}]
+};
+for (const mark of document.querySelectorAll('.mark')) {
+  const key = mark.dataset.key, [label, choices, act] = words[key];
+  const text = document.createElement('span'), select = document.createElement('select');
+  select.setAttribute('aria-label', label); text.setAttribute('aria-hidden', true);
+  let names = Object.keys(choices);
+  text.textContent = names[0];
+  if (key === 'steady') names = names.toSorted((a, b) => choices[a] - choices[b]);
+  for (const name of names) select.add(new Option(name, name, name === text.textContent, name === text.textContent));
+  select.onchange = () => {
+    text.textContent = select.value;
+    state[key === 'hand' ? 'left' : key] = choices[select.value];
+    scene.change();
+    if (act) scene.show(act);
+  };
+  // Pointing at a word previews it.
+  if (act) select.onpointerenter = e => { if (e.pointerType === 'mouse') scene.show(act, 1); };
+  mark.append(text, select);
+}
+applyTheme();
+</script>
+</body>
+</html>

@@ -28,11 +28,11 @@ Only changes to the routing rules need a Vercel deployment. Deploy that director
 alone to the existing project. Keep the DNS record pointed at the project's
 recommended CNAME. Canonical and social links use the custom address.
 
-The 1200 × 630 PNGs in `site/options/16-hello/` are the social previews for the
+The 1200 × 630 PNGs in `site/options/19-line/` are the social previews for the
 homepage (`share.png`) and release notes (`share-notes.png`). The site builder writes
 the Open Graph and X card tags for each page.
-The published chart uses the actual app bundle size. Review CPU and memory
-estimates separately when changing those claims.
+The published page states the actual app bundle size. Review the Wacom size
+separately when changing that claim.
 
 For a website-only update or a retry after the GitHub release succeeded, run
 `Scripts/deploy.sh --pages-only` from the pushed main commit. The current version

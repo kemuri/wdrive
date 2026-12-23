@@ -8,11 +8,11 @@ from html import escape
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-source = root / "site/options/16-hello"
+source = root / "site/options/19-line"
 build = root / "build"
 parser = argparse.ArgumentParser()
 parser.add_argument("--sync", action="store_true", help="also refresh the local HTML previews")
-parser.add_argument("--app", type=Path, help="update the chart from this signed app")
+parser.add_argument("--app", type=Path, help="update the app size from this signed app")
 args = parser.parse_args()
 version = plistlib.loads((root / "Resources/Info.plist").read_bytes())["CFBundleShortVersionString"]
 releases = json.loads((root / "site/releases.json").read_text())
@@ -33,16 +33,15 @@ if args.app:
         raise SystemExit("The app and release notes must have the same version.")
     size = sum(f.stat().st_size for f in args.app.rglob("*") if f.is_file() and not f.is_symlink())
     mb = f"{size / 1_000_000:.2f}"
-    home, count = re.subn(r'<dd style="--value:[0-9.]+"><span><span class="sr-only">wdrive </span>[0-9.]+ MB',
-                          f'<dd style="--value:{mb}"><span><span class="sr-only">wdrive </span>{mb} MB', home, count=1)
+    home, count = re.subn(r"All of it in [0-9.]+&nbsp;MB", f"All of it in {mb}&nbsp;MB", home)
     if count != 1:
-        raise SystemExit("Missing app size bar")
+        raise SystemExit("Missing app size")
 latest = "https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"
 if home.count(latest) != 2:
     raise SystemExit("Both download links must use the latest DMG")
 
 # Reuse the theme, header and primary action in both standalone documents.
-head = home[:home.index("  /* A native cursor")]
+head = home[:home.index("  /* One sheet of dots")]
 head = re.sub(r"<title>.*?</title>", "<title>Release notes · wdrive</title>", head)
 head = re.sub(r'<meta name="description".*?>', '<meta name="description" content="What’s new in wdrive for Mac.">', head)
 header = home[home.index("<header>"):home.index("</header>")+9]
@@ -63,7 +62,6 @@ notes = head + """
   h2 { font-size: clamp(26px,4vw,36px); letter-spacing: -.035em; margin: 6px 0 16px; line-height: 1.15 }
   ul { padding-left: 1.2em; color: var(--quiet); font-size: 17px }
   li { margin-block: 10px; padding-left: .3em }
-  .download { background: var(--ink); color: var(--paper); border-radius: 12px }
   .home { display: inline-block; margin-bottom: 24px; color: var(--quiet) }
   .home:hover { color: var(--ink) }
 </style>
