@@ -34,7 +34,8 @@ if args.app:
     size = sum(f.stat().st_size for f in args.app.rglob("*") if f.is_file() and not f.is_symlink())
     mb = f"{size / 1_000_000:.2f}"
     home, count = re.subn(r"All of it in [0-9.]+&nbsp;MB", f"All of it in {mb}&nbsp;MB", home)
-    if count != 1:
+    home, named = re.subn(r"wdrive [0-9.]+ and Wacom", f"wdrive {version} and Wacom", home)
+    if count != 1 or named != 1:
         raise SystemExit("Missing app size")
 latest = "https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"
 if home.count(latest) != 2:
@@ -82,7 +83,7 @@ function updateTheme() {
 }
 theme.onclick = () => {
   root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
-  try { localStorage.setItem('wdrive-theme', root.dataset.theme); } catch {}
+  try { localStorage.setItem('wdrive-appearance', root.dataset.theme); } catch {}
   updateTheme();
 };
 updateTheme();
@@ -112,7 +113,7 @@ for name, content, image, alt in cards:
 <meta property="og:url" content="{url}">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
-<meta property="og:image" content="{base_url}{image}">
+<meta property="og:image" content="{base_url}{image}?v={version}">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -121,7 +122,7 @@ for name, content, image, alt in cards:
 <meta name="twitter:creator" content="@k3muri">
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{description}">
-<meta name="twitter:image" content="{base_url}{image}">
+<meta name="twitter:image" content="{base_url}{image}?v={version}">
 <meta name="twitter:image:alt" content="{escape(alt)}">
 <!-- End social preview -->
 """

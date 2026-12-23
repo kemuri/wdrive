@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.0.2",
+    "title": "Quieter in the background",
+    "changes": [
+      "Once your tablet is set up, wdrive checks its permissions once a minute instead of every two seconds, and no longer keeps looking for other drivers.",
+      "Opening the settings runs those checks right away, so the status you see is current."
+    ]
+  },
+  {
     "version": "1.0.1",
     "title": "A new menu bar icon",
     "changes": [
