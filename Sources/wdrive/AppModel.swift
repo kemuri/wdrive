@@ -158,6 +158,7 @@ final class AppModel {
             guard let self else { return }
             self.tablets = tablets
             self.pushConfig()  // the proportional area depends on the tablet's shape
+            self.schedulePoll()
         }
         driver.start()
         save()
@@ -167,8 +168,7 @@ final class AppModel {
             IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
         }
         if !CGPreflightPostEventAccess() { CGRequestPostEventAccess() }
-        poll()
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.poll() }
+        poll(scanForOtherDriver: true)
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
@@ -187,6 +187,8 @@ final class AppModel {
         liveTimer?.invalidate()
         liveTimer = nil
         guard wanted else { return }
+        poll(scanForOtherDriver: true)
+        refreshOpenAtLogin()
         liveTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
             guard let self else { return }
             let state = self.driver.live
@@ -389,18 +391,46 @@ final class AppModel {
 
     // MARK: Permissions & environment
 
-    private func poll() {
+    /// Another driver may be using the tablet: one is running, or we couldn't get it to ourselves.
+    private var mayShareTablet: Bool {
+        !otherDriverPIDs.isEmpty || tablets.contains {
+            switch $0.status {
+            case .active(exclusive: false), .failed: true
+            case .active, .disabled, .needsPermission: false
+            }
+        }
+    }
+
+    /// The process scan is the costly part. With the tablet to ourselves no other driver can use it,
+    /// so then only launch and opening the settings ask for one.
+    private func poll(scanForOtherDriver scan: Bool = false) {
         let input = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
         if input && !inputMonitoringGranted { driver.retryFailedDevices(reopenKeyboards: true) }
         if input != inputMonitoringGranted { inputMonitoringGranted = input }
         let post = CGPreflightPostEventAccess()
         if post != accessibilityGranted { accessibilityGranted = post }
-        let others = ProcessList.pids(named: ["OpenTabletDriver.Daemon", "OpenTabletDriver.UX.MacOS"])
-        if others != otherDriverPIDs {
-            // It quit (on its own, or slower than `quitOtherDriver` waits): take the tablet back.
-            if others.isEmpty { driver.retryFailedDevices() }
-            otherDriverPIDs = others
+        if scan || mayShareTablet {
+            let others = ProcessList.pids(named: ["OpenTabletDriver.Daemon", "OpenTabletDriver.UX.MacOS"])
+            if others != otherDriverPIDs {
+                // It quit (on its own, or slower than `quitOtherDriver` waits): take the tablet back.
+                if others.isEmpty { driver.retryFailedDevices() }
+                otherDriverPIDs = others
+            }
         }
+        schedulePoll()
+    }
+
+    /// Checks often while something needs fixing, so it clears up as soon as it's fixed; otherwise rarely.
+    private func schedulePoll() {
+        let interval: TimeInterval = !inputMonitoringGranted || !accessibilityGranted || mayShareTablet ? 2 : 60
+        guard pollTimer?.timeInterval != interval else { return }
+        pollTimer?.invalidate()
+        pollTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in self?.poll() }
+        pollTimer?.tolerance = interval / 10
+    }
+
+    /// Only the settings show it, and asking macOS takes tens of milliseconds: not part of `poll`.
+    private func refreshOpenAtLogin() {
         let login = SMAppService.mainApp.status == .enabled
         if login != openAtLogin { openAtLogin = login }
     }
