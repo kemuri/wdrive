@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://wdrive.kemuri.xyz/">
 <meta property="og:title" content="wdrive · A Mac driver for your pen tablet">
 <meta property="og:description" content="A fast, open source pen tablet driver for macOS. Map displays, adjust tip feel and draw with pressure and tilt.">
-<meta property="og:image" content="https://wdrive.kemuri.xyz/share.png">
+<meta property="og:image" content="https://wdrive.kemuri.xyz/share.png?v=1.0.2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,11 +21,11 @@
 <meta name="twitter:creator" content="@k3muri">
 <meta name="twitter:title" content="wdrive · A Mac driver for your pen tablet">
 <meta name="twitter:description" content="A fast, open source pen tablet driver for macOS. Map displays, adjust tip feel and draw with pressure and tilt.">
-<meta name="twitter:image" content="https://wdrive.kemuri.xyz/share.png">
+<meta name="twitter:image" content="https://wdrive.kemuri.xyz/share.png?v=1.0.2">
 <meta name="twitter:image:alt" content="wdrive says hello in handwritten dots. A fast, open source pen tablet driver for Mac.">
 <!-- End social preview -->
 <meta name="theme-color" content="#090909">
-<script>try { if (localStorage.getItem('wdrive-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}</script>
+<script>try { if (localStorage.getItem('wdrive-appearance') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}</script>
 <style>
   :root {
     color-scheme: dark;
@@ -179,12 +179,12 @@
     <h2>All of it in 3.72&nbsp;MB.</h2>
     <p>Wacom’s driver is 98.68 MB. This one has no account and no telemetry, and you can read <a href="https://github.com/kemuri/wdrive" style="color:var(--action)">every line of it</a>.</p>
     <a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
-    <small>Installed app size, wdrive 1.0 and Wacom 6.4.15-2.</small>
+    <small>Installed app size, wdrive 1.0.2 and Wacom 6.4.15-2.</small>
   </section>
 </main>
 <footer class="wrap">
   <p class="requirements"><strong>Free for macOS 15 or later.</strong>Apple silicon only.<br>
-    <a href="./release-notes.html">v1.0.1 · Release notes</a></p>
+    <a href="./release-notes.html">v1.0.2 · Release notes</a></p>
   <a class="follow" href="https://x.com/k3muri" rel="me">Follow @k3muri on X</a>
 </footer>
 <script>
@@ -201,7 +201,7 @@ function applyTheme() {
 }
 themeButton.onclick = () => {
   root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
-  try { localStorage.setItem('wdrive-theme', root.dataset.theme); } catch {}
+  try { localStorage.setItem('wdrive-appearance', root.dataset.theme); } catch {}
   applyTheme();
 };
 

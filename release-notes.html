@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://wdrive.kemuri.xyz/release-notes.html">
 <meta property="og:title" content="Release notes · wdrive">
 <meta property="og:description" content="What’s new in wdrive for Mac.">
-<meta property="og:image" content="https://wdrive.kemuri.xyz/share-notes.png">
+<meta property="og:image" content="https://wdrive.kemuri.xyz/share-notes.png?v=1.0.2">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,11 +21,11 @@
 <meta name="twitter:creator" content="@k3muri">
 <meta name="twitter:title" content="Release notes · wdrive">
 <meta name="twitter:description" content="What’s new in wdrive for Mac.">
-<meta name="twitter:image" content="https://wdrive.kemuri.xyz/share-notes.png">
+<meta name="twitter:image" content="https://wdrive.kemuri.xyz/share-notes.png?v=1.0.2">
 <meta name="twitter:image:alt" content="The dotted wdrive app icon above the words wdrive and Release notes.">
 <!-- End social preview -->
 <meta name="theme-color" content="#090909">
-<script>try { if (localStorage.getItem('wdrive-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}</script>
+<script>try { if (localStorage.getItem('wdrive-appearance') === 'light') document.documentElement.dataset.theme = 'light'; } catch {}</script>
 <style>
   :root {
     color-scheme: dark;
@@ -103,6 +103,11 @@
 <main>
 <a class="home" href="./index.html">← Back to wdrive</a>
 <h1>Release notes</h1>
+<article id="v1.0.2">
+  <p>Version 1.0.2</p>
+  <h2>Quieter in the background</h2>
+  <ul><li>Once your tablet is set up, wdrive checks its permissions once a minute instead of every two seconds, and no longer keeps looking for other drivers.</li><li>Opening the settings runs those checks right away, so the status you see is current.</li></ul>
+</article>
 <article id="v1.0.1">
   <p>Version 1.0.1</p>
   <h2>A new menu bar icon</h2>
@@ -124,7 +129,7 @@ function updateTheme() {
 }
 theme.onclick = () => {
   root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
-  try { localStorage.setItem('wdrive-theme', root.dataset.theme); } catch {}
+  try { localStorage.setItem('wdrive-appearance', root.dataset.theme); } catch {}
   updateTheme();
 };
 updateTheme();
