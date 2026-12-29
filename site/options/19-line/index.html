@@ -482,9 +482,15 @@ const shapes = {
     go(`V${y + a + r} ${arc(x + a + r, y + a)} H${x - a - r} ${arc(x - a, y + a + r)} V${y - a - r} ${arc(x - a - r, y - a)} H${x + a + r} ${arc(x + a, y - a - r)} V${y + a + r}`);
     T = [0, 1];
   },
-  edge(b, box) { // Runs into the side of the page and slides along it.
-    const x = w - field.spacing * 1.6;
-    if (w > 760) to(x, box.y + box.h * .16, 1, .5, .55);
+  edge(b, box) { // Runs into the side of the page, bounces until it rests there, and slides along it.
+    const small = w < 760, x = w - field.spacing * 1.6;
+    let y = box.y + box.h * (small ? .04 : .12), out = small ? w * .13 : Math.min(w * .2, (x - b.x) * .8), down = box.h * (small ? .2 : .19);
+    if (small) go(`V${y}`); else to(x, y, 1, .3, .55);
+    // Each rebound is lower and shorter, and the line swells where it hits.
+    for (let i = 0; i < 4; i++, y += down, out *= .42, down *= .65) {
+      const from = y, far = out, long = down;
+      trace(t => [x - far * 4 * t * (1 - t), from + long * t], t => 1.05 + .9 * (far / w) ** .5 * (2 * Math.abs(t - .5)) ** 8, 60);
+    }
     T = [0, 1]; go(`V${box.y + box.h * .97}`);
   },
   end(b) { // Twice around the button.
