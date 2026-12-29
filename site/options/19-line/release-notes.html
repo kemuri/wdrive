@@ -72,20 +72,28 @@
   .download {
     display: inline-flex; flex: none; gap: 10px; padding: 0 23px; min-height: 50px;
     background: var(--ink); color: var(--paper); border-radius: 12px;
-    font-size: 16px; font-weight: 590; letter-spacing: -.018em; transition: transform .12s ease-out;
+    font-size: 16px; font-weight: 590; letter-spacing: -.018em;
   }
-  .download:hover { background: color-mix(in srgb, var(--ink) 88%, var(--paper)) }
-  .download:active { transform: scale(.97) }
-  /* The arrow drops to where the tray was. */
-  .arrow { transition: transform .28s cubic-bezier(.3,1.3,.5,1) }
-  .tray { transition: opacity .16s ease-out }
+  /* Springs up under the pointer, squashes when pressed, and springs back when let go.
+     The arrow drops to where the tray was. */
+  .download, .arrow { --spring: cubic-bezier(.34,1.56,.64,1); transition: transform .6s var(--spring) }
+  @supports (transition-timing-function: linear(0, 1)) {
+    .download, .arrow { --spring: linear(0, 0.152, 0.481, 0.824, 1.079, 1.21, 1.23, 1.178, 1.096, 1.021, 0.969, 0.947, 0.949, 0.964, 0.983, 0.999, 1.009, 1.013, 1.011, 1.007, 1.003, 0.999, 0.997, 0.997, 0.998, 0.999, 1, 1, 1) }
+  }
+  .tray { transition: opacity .2s ease-out }
   @media (hover: hover) {
+    .download:not(:hover), .download:not(:hover) .arrow { transition: transform .32s cubic-bezier(.22,1,.36,1) }
+    .download:hover { transform: scale(1.05) }
     .download:hover .arrow { transform: translateY(5px) }
     .download:hover .tray { opacity: 0 }
   }
   .download:is(:active, :focus-visible) .arrow { transform: translateY(5px) }
   .download:is(:active, :focus-visible) .tray { opacity: 0 }
-  @media (prefers-reduced-motion: reduce) { .arrow { transition: none } }
+  .download:active { transform: scale(.95); transition: transform .14s ease-out }
+  @media (prefers-reduced-motion: reduce) {
+    .download, .download:is(:hover, :active) { transform: none }
+    .download .arrow { transition: none }
+  }
   footer { display: flex; align-items: center; gap: 30px; padding-block: 40px 60px }
   .requirements { margin-right: auto; font-size: 14px; color: var(--quiet) }
   .requirements strong { display: block; color: var(--ink); font-size: 16px; font-weight: 550; letter-spacing: -.02em }
