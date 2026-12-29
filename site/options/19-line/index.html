@@ -76,6 +76,16 @@
   }
   .download:hover { background: color-mix(in srgb, var(--ink) 88%, var(--paper)) }
   .download:active { transform: scale(.97) }
+  /* The arrow drops to where the tray was. */
+  .arrow { transition: transform .28s cubic-bezier(.3,1.3,.5,1) }
+  .tray { transition: opacity .16s ease-out }
+  @media (hover: hover) {
+    .download:hover .arrow { transform: translateY(5px) }
+    .download:hover .tray { opacity: 0 }
+  }
+  .download:is(:active, :focus-visible) .arrow { transform: translateY(5px) }
+  .download:is(:active, :focus-visible) .tray { opacity: 0 }
+  @media (prefers-reduced-motion: reduce) { .arrow { transition: none } }
   footer { display: flex; align-items: center; gap: 30px; padding-block: 40px 60px }
   .requirements { margin-right: auto; font-size: 14px; color: var(--quiet) }
   .requirements strong { display: block; color: var(--ink); font-size: 16px; font-weight: 550; letter-spacing: -.02em }
@@ -149,7 +159,7 @@
   <div class="word" role="img" aria-label="hello, handwritten in dots. The line carries on down the page."></div>
   <div class="intro wrap">
     <h1>A fast, open source pen tablet driver for&nbsp;Mac.</h1>
-    <a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
+    <a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="arrow" d="M12 3v12m-5-5 5 5 5-5"/><path class="tray" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
   </div>
 </div>
 <main class="wrap">
@@ -181,7 +191,7 @@
   <section class="end" data-shape="end">
     <h2>All of it in 3.72&nbsp;MB.</h2>
     <p>Wacom’s driver is 98.68 MB. This one has no account and no telemetry, and you can read <a href="https://github.com/kemuri/wdrive" style="color:var(--action)">every line of it</a>.</p>
-    <a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
+    <a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="arrow" d="M12 3v12m-5-5 5 5 5-5"/><path class="tray" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
     <small>Installed app size, wdrive 1.0.2 and Wacom 6.4.15-2.</small>
   </section>
 </main>
