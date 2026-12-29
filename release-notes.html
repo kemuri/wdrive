@@ -76,6 +76,16 @@
   }
   .download:hover { background: color-mix(in srgb, var(--ink) 88%, var(--paper)) }
   .download:active { transform: scale(.97) }
+  /* The arrow drops to where the tray was. */
+  .arrow { transition: transform .28s cubic-bezier(.3,1.3,.5,1) }
+  .tray { transition: opacity .16s ease-out }
+  @media (hover: hover) {
+    .download:hover .arrow { transform: translateY(5px) }
+    .download:hover .tray { opacity: 0 }
+  }
+  .download:is(:active, :focus-visible) .arrow { transform: translateY(5px) }
+  .download:is(:active, :focus-visible) .tray { opacity: 0 }
+  @media (prefers-reduced-motion: reduce) { .arrow { transition: none } }
   footer { display: flex; align-items: center; gap: 30px; padding-block: 40px 60px }
   .requirements { margin-right: auto; font-size: 14px; color: var(--quiet) }
   .requirements strong { display: block; color: var(--ink); font-size: 16px; font-weight: 550; letter-spacing: -.02em }
@@ -121,7 +131,7 @@
   <h2>The first release of wdrive</h2>
   <ul><li>Use your pen as a pointer or draw with pressure, tilt and the eraser in tablet mode.</li><li>Map the tablet to one display or arrange several screens just for the pen.</li><li>Adjust tip feel and tap stability, assign pen buttons and flip the tablet for left-handed use.</li><li>Check the live dot grid and change settings from the Mac menu bar.</li></ul>
 </article>
-<a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
+<a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="arrow" d="M12 3v12m-5-5 5 5 5-5"/><path class="tray" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
 </main>
 <script>
 const root = document.documentElement;
