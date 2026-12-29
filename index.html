@@ -75,24 +75,28 @@
     font-size: 16px; font-weight: 590; letter-spacing: -.018em;
   }
   /* Springs up under the pointer, squashes when pressed, and springs back when let go.
-     The arrow drops to where the tray was. */
-  .download, .arrow { --spring: cubic-bezier(.34,1.56,.64,1); transition: transform .6s var(--spring) }
+     The arrow drops into a yellow spot as the tray goes. */
+  .download svg { overflow: visible }
+  .spot { fill: var(--pen); stroke: none; transform: scale(0); transform-origin: 12px 12px }
+  .download, .spot, .arrow { --spring: cubic-bezier(.34,1.56,.64,1); transition: transform .6s var(--spring), stroke .16s ease-out }
   @supports (transition-timing-function: linear(0, 1)) {
-    .download, .arrow { --spring: linear(0, 0.152, 0.481, 0.824, 1.079, 1.21, 1.23, 1.178, 1.096, 1.021, 0.969, 0.947, 0.949, 0.964, 0.983, 0.999, 1.009, 1.013, 1.011, 1.007, 1.003, 0.999, 0.997, 0.997, 0.998, 0.999, 1, 1, 1) }
+    .download, .spot, .arrow { --spring: linear(0, 0.152, 0.481, 0.824, 1.079, 1.21, 1.23, 1.178, 1.096, 1.021, 0.969, 0.947, 0.949, 0.964, 0.983, 0.999, 1.009, 1.013, 1.011, 1.007, 1.003, 0.999, 0.997, 0.997, 0.998, 0.999, 1, 1, 1) }
   }
   .tray { transition: opacity .2s ease-out }
   @media (hover: hover) {
-    .download:not(:hover), .download:not(:hover) .arrow { transition: transform .32s cubic-bezier(.22,1,.36,1) }
+    .download:not(:hover), .download:not(:hover) :is(.spot, .arrow) { transition: transform .32s cubic-bezier(.22,1,.36,1), stroke .16s ease-out }
     .download:hover { transform: scale(1.05) }
-    .download:hover .arrow { transform: translateY(5px) }
+    .download:hover .spot { transform: none }
+    .download:hover .arrow { transform: translateY(3px); stroke: #1b1b1b }
     .download:hover .tray { opacity: 0 }
   }
-  .download:is(:active, :focus-visible) .arrow { transform: translateY(5px) }
+  .download:is(:active, :focus-visible) .spot { transform: none }
+  .download:is(:active, :focus-visible) .arrow { transform: translateY(3px); stroke: #1b1b1b }
   .download:is(:active, :focus-visible) .tray { opacity: 0 }
   .download:active { transform: scale(.95); transition: transform .14s ease-out }
   @media (prefers-reduced-motion: reduce) {
     .download, .download:is(:hover, :active) { transform: none }
-    .download .arrow { transition: none }
+    .download :is(.spot, .arrow) { transition: none }
   }
   footer { display: flex; align-items: center; gap: 30px; padding-block: 40px 60px }
   .requirements { margin-right: auto; font-size: 14px; color: var(--quiet) }
@@ -167,7 +171,7 @@
   <div class="word" role="img" aria-label="hello, handwritten in dots. The line carries on down the page."></div>
   <div class="intro wrap">
     <h1>A fast, open source pen tablet driver for&nbsp;Mac.</h1>
-    <a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="arrow" d="M12 3v12m-5-5 5 5 5-5"/><path class="tray" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
+    <a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="spot" cx="12" cy="12" r="15"/><path class="arrow" d="M12 3v12m-5-5 5 5 5-5"/><path class="tray" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
   </div>
 </div>
 <main class="wrap">
@@ -199,7 +203,7 @@
   <section class="end" data-shape="end">
     <h2>All of it in 3.72&nbsp;MB.</h2>
     <p>Wacom’s driver is 98.68 MB. This one has no account and no telemetry, and you can read <a href="https://github.com/kemuri/wdrive" style="color:var(--action)">every line of it</a>.</p>
-    <a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="arrow" d="M12 3v12m-5-5 5 5 5-5"/><path class="tray" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
+    <a class="download" href="https://github.com/kemuri/wdrive/releases/latest/download/wdrive.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="spot" cx="12" cy="12" r="15"/><path class="arrow" d="M12 3v12m-5-5 5 5 5-5"/><path class="tray" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Download for Mac</a>
     <small>Installed app size, wdrive 1.0.2 and Wacom 6.4.15-2.</small>
   </section>
 </main>
